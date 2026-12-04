@@ -6,7 +6,11 @@ const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 const pick = a => a[(Math.random()*a.length)|0];
 
 // ---------- canvas (low-res, scaled up with crisp pixels) ----------
-const W = 384, H = 288, TRAY_Y = 248, AREA_TOP = 40, AREA_BOT = 246;
+// Layout depends on orientation: landscape (tablet/desktop) is 384x288; portrait (phones) is 216 wide and as tall
+// as the screen allows, with a taller wall for a 2-row HUD and a 2-row tray of bigger buttons.
+let PORTRAIT = false, W = 384, H = 288, WALL = 36, TRAY_Y = 248, AREA_TOP = 40, AREA_BOT = 246;
+let SZ = 34, IS = 2, NEED_Y = 268, MOM_Y = 150;   // slot size, icon scale, row of need slots, where Mom stands
+let laidOut = false;
 const CRIB_W = 32, CRIB_H = 44;
 const MAX_BABIES = 12;
 const cv = $('game'), mainCtx = cv.getContext('2d');
@@ -19,14 +23,36 @@ const buf = document.createElement('canvas'); buf.width = BW; buf.height = BH;
 const bctx = buf.getContext('2d'); bctx.imageSmoothingEnabled = false;
 const wrap = $('wrap');
 
+function applyLayout(portrait, nW, nH){
+  PORTRAIT = portrait; W = nW; H = nH; laidOut = true;
+  if(portrait){
+    WALL = 50; TRAY_Y = H - 110; AREA_TOP = 54; AREA_BOT = TRAY_Y - 2; SZ = 46; IS = 3; NEED_Y = H - 82;
+    const py = H - 30;
+    POWERS[0].x = W/2 - 60; POWERS[1].x = W/2; POWERS[2].x = W/2 + 60; POWERS.forEach(P=>P.y = py);
+  }else{
+    WALL = 36; TRAY_Y = 248; AREA_TOP = 40; AREA_BOT = 246; SZ = 34; IS = 2; NEED_Y = 268;
+    POWERS[0].x = 20; POWERS[1].x = 57; POWERS[2].x = 344; POWERS.forEach(P=>P.y = NEED_Y);
+  }
+  MOM_Y = Math.round((AREA_TOP + AREA_BOT) / 2);
+  cv.width = W; cv.height = H; mainCtx.imageSmoothingEnabled = false;
+  bg.width = W; bg.height = H; drawRoom();
+  document.body.classList.toggle('portrait', portrait);
+  document.documentElement.style.setProperty('--pw', Math.min(250, W - 12));
+  drag = null; hover = null;
+  if(babies.length) layout(true);
+}
 function resize(){
+  const portrait = innerHeight > innerWidth * 1.15;
+  const nW = portrait ? 216 : 384;
+  const nH = portrait ? clamp(Math.round(216 * (innerHeight - 16) / (innerWidth - 16)), 360, 480) : 288;
+  if(!laidOut || portrait !== PORTRAIT || nW !== W || nH !== H) applyLayout(portrait, nW, nH);
   const dpr = window.devicePixelRatio || 1;
   let s = Math.min((innerWidth - 16) / W, (innerHeight - 16) / H);
   s = Math.max(0.5, Math.floor(s * dpr * 2) / (dpr * 2));   // snap so device pixels stay even
   wrap.style.width = W*s + 'px'; wrap.style.height = H*s + 'px';
   document.documentElement.style.setProperty('--s', s);
 }
-addEventListener('resize', resize); resize();
+addEventListener('resize', resize);
 
 // ---------- saved state ----------
 const KEY = 'crib-chaos-v1';
@@ -336,8 +362,7 @@ const HINT = {
   temp:'HOT/COLD? THERMOMETER!', sleep:'SLEEPY? MOON!',
 };
 const SLOT_BG = {milk:'#cfe9ff', diaper:'#ffe0ef', temp:'#ffe7b8', sleep:'#dcd2ff'};
-const slotX = i => 192 + (i - 1.5) * 64;
-const SLOT_Y = 268;
+const slotX = i => W/2 + (i - 1.5) * (PORTRAIT ? 52 : 64);
 
 // legend icons in the start menu
 document.querySelectorAll('canvas[data-icon]').forEach(c=>{ const x = c.getContext('2d'); x.drawImage(SPR[c.dataset.icon], 0, 0); });
@@ -354,8 +379,8 @@ function shade(hex, amt){
 }
 
 // ---------- the room (drawn once) ----------
-const bg = document.createElement('canvas'); bg.width = W; bg.height = H;
-(function drawRoom(){
+const bg = document.createElement('canvas');
+function drawRoom(){
   const c = bg.getContext('2d');
   // wooden floor planks
   for(let row=0; row*8 < H; row++){
@@ -368,7 +393,7 @@ const bg = document.createElement('canvas'); bg.width = W; bg.height = H;
     for(let i=0;i<10;i++) c.fillRect((Math.random()*W)|0, y+1+((Math.random()*5)|0), 3+((Math.random()*6)|0), 1);
   }
   // rug in the middle
-  const rx=28, ry=56, rw=W-56, rh=182;
+  const rx = PORTRAIT ? 8 : 28, ry = WALL + 20, rw = W - 2*rx, rh = TRAY_Y - ry - 10;
   c.fillStyle = '#6fb39f'; c.fillRect(rx+2,ry,rw-4,rh); c.fillRect(rx,ry+2,rw,rh-4);
   c.fillStyle = '#a7d8c9'; c.fillRect(rx+4,ry+4,rw-8,rh-8);
   c.fillStyle = '#8cccb9';
@@ -376,32 +401,35 @@ const bg = document.createElement('canvas'); bg.width = W; bg.height = H;
   c.fillStyle = '#fff6e8';
   for(let x=rx+6; x<rx+rw-6; x+=6){ c.fillRect(x,ry+6,2,1); c.fillRect(x,ry+rh-7,2,1); }
   // wall
-  c.fillStyle = '#f7d9e3'; c.fillRect(0,0,W,36);
-  c.fillStyle = '#f2c6d6'; for(let x=0; x<W; x+=10) c.fillRect(x,0,4,32);
-  c.fillStyle = '#fff6e8'; c.fillRect(0,32,W,3);
-  c.fillStyle = '#e0b7c6'; c.fillRect(0,35,W,1);
-  c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(0,36,W,3);
+  c.fillStyle = '#f7d9e3'; c.fillRect(0,0,W,WALL);
+  c.fillStyle = '#f2c6d6'; for(let x=0; x<W; x+=10) c.fillRect(x,0,4,WALL-4);
+  c.fillStyle = '#fff6e8'; c.fillRect(0,WALL-4,W,3);
+  c.fillStyle = '#e0b7c6'; c.fillRect(0,WALL-1,W,1);
+  c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(0,WALL,W,3);
   // window
-  const wx=254, wy=4, ww=48, wh=24;
+  const wx = PORTRAIT ? W/2 - 24 : 254, wy = 4, ww = 48, wh = PORTRAIT ? WALL - 12 : 24;
   c.fillStyle = '#fff6e8'; c.fillRect(wx-2,wy-2,ww+4,wh+4);
   c.fillStyle = '#9fd8ff'; c.fillRect(wx,wy,ww,wh);
   c.fillStyle = '#ffffff'; c.fillRect(wx+6,wy+6,10,3); c.fillRect(wx+4,wy+8,14,3); c.fillRect(wx+28,wy+14,12,3); c.fillRect(wx+30,wy+12,7,2);
   c.fillStyle = '#fff6e8'; c.fillRect(wx+ww/2-1,wy,2,wh); c.fillRect(wx,wy+wh/2-1,ww,2);
   c.fillStyle = '#ff9ec7'; c.fillRect(wx-6,wy-3,5,wh+7); c.fillRect(wx+ww+1,wy-3,5,wh+7);
   // toys in the corners
-  disc(c, 14, 240, 6, '#ff4d4d'); c.fillStyle = '#ffffff'; c.fillRect(8,239,13,2); c.fillRect(12,235,2,2);
-  [['#5aa0ff',360,232],['#ffd23f',368,238],['#9be07a',358,240]].forEach(([col,x,y])=>{
+  const fy = TRAY_Y - 8;
+  disc(c, 14, fy, 6, '#ff4d4d'); c.fillStyle = '#ffffff'; c.fillRect(8,fy-1,13,2); c.fillRect(12,fy-5,2,2);
+  [['#5aa0ff',W-24,fy-8],['#ffd23f',W-16,fy-2],['#9be07a',W-26,fy]].forEach(([col,x,y])=>{
     c.fillStyle = '#2b2233'; c.fillRect(x-1,y-1,9,9); c.fillStyle = col; c.fillRect(x,y,7,7); c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(x+1,y+1,3,1);
   });
   // teddy bear
-  disc(c, 16, 50, 6, '#a8693d'); disc(c, 11, 45, 2, '#a8693d'); disc(c, 21, 45, 2, '#a8693d');
-  c.fillStyle = '#e8c39a'; c.fillRect(14,51,5,3); c.fillStyle = '#2b2233'; c.fillRect(13,48,1,1); c.fillRect(19,48,1,1); c.fillRect(16,51,1,1);
+  const ty = WALL + 14;
+  disc(c, 16, ty, 6, '#a8693d'); disc(c, 11, ty-5, 2, '#a8693d'); disc(c, 21, ty-5, 2, '#a8693d');
+  c.fillStyle = '#e8c39a'; c.fillRect(14,ty+1,5,3); c.fillStyle = '#2b2233'; c.fillRect(13,ty-2,1,1); c.fillRect(19,ty-2,1,1); c.fillRect(16,ty+1,1,1);
   // shelf for the tray
   c.fillStyle = '#4a3022'; c.fillRect(0,TRAY_Y,W,H-TRAY_Y);
   c.fillStyle = '#6b4630'; c.fillRect(0,TRAY_Y+3,W,H-TRAY_Y-3);
   c.fillStyle = '#8a5a3c'; c.fillRect(0,TRAY_Y,W,3);
   c.fillStyle = '#5a3a28'; for(let x=20; x<W; x+=52) c.fillRect(x,TRAY_Y+6,1,H-TRAY_Y-8);
-})();
+  if(PORTRAIT){ c.fillStyle = '#4a3022'; c.fillRect(0, NEED_Y + SZ/2 + 3, W, 2); c.fillStyle = '#8a5a3c'; c.fillRect(0, NEED_Y + SZ/2 + 5, W, 1); }
+}
 
 // ---------- babies ----------
 const BLANKETS = ['#ff9ec7','#7fc8ff','#ffd23f','#9be07a','#c7a3ff','#ffb36b'];
@@ -427,16 +455,22 @@ const activeNeeds = b => NEEDS.filter(k=>b.needs[k].on);
 
 function layout(snap){
   const n = babies.length;
-  // up to 4 babies: one row at 2x; 5–12: two rows (4–6 across) at 1.5x
-  const rows = n <= 4 ? 1 : 2, sc = n <= 4 ? 2 : 1.5;
+  // pick the biggest crib size whose grid holds everyone. Landscape: 1–4 at 2x, 5–12 at 1.5x.
+  // Portrait: 1–4 at 2x (2 across), 5–9 at 1.5x (3 across), 10–12 at 1.25x (4 across).
+  const areaH = AREA_BOT - AREA_TOP;
+  let sc = 1, rows = 1;
+  for(const c of [2, 1.5, 1.25, 1]){
+    const cols = Math.floor(W / (32*c + 14)), maxRows = Math.floor(areaH / (68*c));
+    if(cols * maxRows >= n || c === 1){ sc = c; rows = Math.max(1, Math.ceil(n / cols)); break; }
+  }
   const perRow = Math.ceil(n / rows);
-  const py = (AREA_BOT - AREA_TOP) / rows;
+  const py = areaH / rows;
   babies.forEach((b,i)=>{
     const r = Math.floor(i / perRow), c = i % perRow;
     const inRow = Math.min(perRow, n - r*perRow);
     const px = Math.min(W / inRow, 32*sc + 32);
     // b.x/b.y is the crib's centre; a crib plus bubble and bar spans 19 px above to 50 px below its top edge
-    b.tx = Math.round(192 - inRow*px/2 + c*px + px/2);
+    b.tx = Math.round(W/2 - inRow*px/2 + c*px + px/2);
     b.ty = Math.round(AREA_TOP + (r + .5)*py + 6.5*sc);
     b.sc = sc;
     if(snap){ b.x = b.tx; b.y = b.ty; b.s = sc; }
@@ -469,7 +503,7 @@ function chargeUp(){
     if(isReady(P)) continue;
     charge[P.id]++;
     if(P.id === 'mom' && !isReady(P)) play('charge', charge.mom / P.need);
-    if(isReady(P)){ banner(P.ready, 3); play('ready'); burst(P.x, SLOT_Y, 'star', 6, 30); }
+    if(isReady(P)){ banner(P.ready, 3); play('ready'); burst(P.x, P.y, 'star', 6, 30); }
   }
 }
 function usePower(id){
@@ -489,12 +523,13 @@ function calm(b){
   burst(b.x, b.y - 10*b.s, 'heart', 5, 30, b.s);
 }
 // Mom walks in (1 s), shushes (1.2 s), walks out (1 s). Babies' needs freeze while she's in the room.
-const MOM_IN = 1, MOM_SHH = 2.2, MOM_END = 3.2, MOM_Y = 150;
+const MOM_IN = 1, MOM_SHH = 2.2, MOM_END = 3.2;
 function momPos(){
   const t = mom.t;
-  if(t < MOM_IN) return {x: -24 + (192 + 24) * (t/MOM_IN), f: ((t*8)|0)%2};
-  if(t < MOM_SHH) return {x: 192, f: 2};
-  return {x: 192 + (W + 24 - 192) * ((t - MOM_SHH)/(MOM_END - MOM_SHH)), f: ((t*8)|0)%2};
+  const mid = W/2;
+  if(t < MOM_IN) return {x: -24 + (mid + 24) * (t/MOM_IN), f: ((t*8)|0)%2};
+  if(t < MOM_SHH) return {x: mid, f: 2};
+  return {x: mid + (W + 24 - mid) * ((t - MOM_SHH)/(MOM_END - MOM_SHH)), f: ((t*8)|0)%2};
 }
 function updateMom(dt){
   if(!mom) return;
@@ -750,15 +785,15 @@ function drawBubble(b, t, portrait){
 
 function drawPowers(t){
   for(const P of POWERS){
-    const x = P.x-17, y = SLOT_Y-17, ready = isReady(P), f = Math.min(1, charge[P.id] / P.need);
+    const h = SZ/2, x = P.x-h, y = P.y-h, ready = isReady(P), f = Math.min(1, charge[P.id] / P.need), ic = 12*IS;
     const blink = ready && ((t*4)|0)%2;
-    rect(x, y+2, 34, 34, '#2b2233');
-    rect(x, y, 34, 34, blink ? '#ffd23f' : '#2b2233');
-    rect(x+1, y+1, 32, 32, ready ? P.color : '#3b2a35');
-    if(!ready){ const fh = Math.round(32*f); rect(x+1, y+33-fh, 32, fh, shade(P.color, -.45)); }
-    else { rect(x+1, y+1, 32, 2, '#ffffff'); }
+    rect(x, y+2, SZ, SZ, '#2b2233');
+    rect(x, y, SZ, SZ, blink ? '#ffd23f' : '#2b2233');
+    rect(x+1, y+1, SZ-2, SZ-2, ready ? P.color : '#3b2a35');
+    if(!ready){ const fh = Math.round((SZ-2)*f); rect(x+1, y+SZ-1-fh, SZ-2, fh, shade(P.color, -.45)); }
+    else { rect(x+1, y+1, SZ-2, 2, '#ffffff'); }
     ctx.globalAlpha = (drag && drag.kind === P.id) ? .35 : ready ? 1 : .45;
-    ctx.drawImage(SPR[P.id], P.x-12, SLOT_Y-12 + (ready ? Math.round(Math.sin(t*6)) : 0), 24, 24);
+    ctx.drawImage(SPR[P.id], P.x-ic/2, P.y-ic/2 + (ready ? Math.round(Math.sin(t*6)) : 0), ic, ic);
     ctx.globalAlpha = 1;
   }
 }
@@ -777,7 +812,7 @@ function drawRings(){
     if(r.r <= 0) continue;
     ctx.globalAlpha = Math.max(0, Math.min(1, r.life));
     const n = Math.max(16, (r.r/3)|0);
-    for(let i=0;i<n;i++){ const a = i/n*Math.PI*2; ctx.fillRect(Math.round(192 + Math.cos(a)*r.r), Math.round(MOM_Y + Math.sin(a)*r.r*.7), 2, 2); }
+    for(let i=0;i<n;i++){ const a = i/n*Math.PI*2; ctx.fillRect(Math.round(W/2 + Math.cos(a)*r.r), Math.round(MOM_Y + Math.sin(a)*r.r*.7), 2, 2); }
   }
   ctx.globalAlpha = 1;
 }
@@ -792,14 +827,14 @@ function drawSpotlight(t){
 
 function drawTray(t){
   NEEDS.forEach((k,i)=>{
-    const cx = slotX(i), x = cx-17, y = SLOT_Y-17;
-    rect(x, y+2, 34, 34, '#2b2233');
-    rect(x, y, 34, 34, '#2b2233');
-    rect(x+1, y+1, 32, 32, SLOT_BG[k]);
-    rect(x+1, y+1, 32, 2, '#ffffff');
-    rect(x+1, y+31, 32, 2, shade(SLOT_BG[k], -.15));
+    const h = SZ/2, cx = slotX(i), x = cx-h, y = NEED_Y-h, ic = 12*IS;
+    rect(x, y+2, SZ, SZ, '#2b2233');
+    rect(x, y, SZ, SZ, '#2b2233');
+    rect(x+1, y+1, SZ-2, SZ-2, SLOT_BG[k]);
+    rect(x+1, y+1, SZ-2, 2, '#ffffff');
+    rect(x+1, y+SZ-3, SZ-2, 2, shade(SLOT_BG[k], -.15));
     ctx.globalAlpha = (drag && drag.kind === k) ? .35 : 1;
-    ctx.drawImage(SPR[k], cx-12, SLOT_Y-12, 24, 24);
+    ctx.drawImage(SPR[k], cx-ic/2, NEED_Y-ic/2, ic, ic);
     ctx.globalAlpha = 1;
   });
 }
@@ -828,8 +863,9 @@ function render(t){
   drawTray(t); drawPowers(t);
   drawSpotlight(t);
   if(drag){
-    rect(Math.round(drag.x-10), Math.round(drag.y+12), 20, 3, 'rgba(0,0,0,.25)');
-    ctx.drawImage(SPR[drag.kind], Math.round(drag.x-12), Math.round(drag.y-12), 24, 24);
+    const ic = 12*IS;
+    rect(Math.round(drag.x-ic*.4), Math.round(drag.y+ic/2), Math.round(ic*.8), 3, 'rgba(0,0,0,.25)');
+    ctx.drawImage(SPR[drag.kind], Math.round(drag.x-ic/2), Math.round(drag.y-ic/2), ic, ic);
   }
 }
 
@@ -852,17 +888,17 @@ cv.addEventListener('pointerdown', e=>{
   if(state !== 'play') return;
   const p = toGame(e);
   for(const P of POWERS){
-    if(Math.abs(p.x - P.x) > 18 || Math.abs(p.y - SLOT_Y) > 18) continue;
+    if(Math.abs(p.x - P.x) > SZ/2+2 || Math.abs(p.y - P.y) > SZ/2+2) continue;
     if(!isReady(P) || (P.id === 'mom' && mom)){ play('nope'); }
     else if(P.id === 'paci'){
-      drag = {kind:'paci', id:e.pointerId, lift: e.pointerType === 'touch' ? 16 : 0, x:p.x, y:p.y};
+      drag = {kind:'paci', id:e.pointerId, lift: e.pointerType === 'touch' ? (PORTRAIT ? 24 : 16) : 0, x:p.x, y:p.y};
       drag.y -= drag.lift; try{ cv.setPointerCapture(e.pointerId); }catch(_){}
       play('pick');
     }else usePower(P.id);
   }
   NEEDS.forEach((k,i)=>{
-    if(Math.abs(p.x - slotX(i)) <= 18 && Math.abs(p.y - SLOT_Y) <= 18){
-      drag = {kind:k, id:e.pointerId, lift: e.pointerType === 'touch' ? 16 : 0, x:p.x, y:p.y};
+    if(Math.abs(p.x - slotX(i)) <= SZ/2+2 && Math.abs(p.y - NEED_Y) <= SZ/2+2){
+      drag = {kind:k, id:e.pointerId, lift: e.pointerType === 'touch' ? (PORTRAIT ? 24 : 16) : 0, x:p.x, y:p.y};
       drag.y -= drag.lift;
       try{ cv.setPointerCapture(e.pointerId); }catch(_){}
       play('pick');
@@ -907,6 +943,7 @@ addEventListener('keydown', e=>{
 $('mBest').textContent = best ? 'BEST: ' + best : '';
 
 // demo baby sleeping behind the start menu
+resize();
 babies = [newBaby(true)]; layout(true);
 
 // ---------- loop ----------
@@ -920,5 +957,5 @@ function frame(now){
 requestAnimationFrame(frame);
 
 // test hook for automated checks
-window.__crib = { sfx: SFX, get crying(){ return babies.filter(b=>activeNeeds(b).length && b.sleepT <= 0).length; }, get state(){ return state; }, get babies(){ return babies; }, give, addBaby, get score(){ return score; }, charge:()=>charge, setCharge(c){ Object.assign(charge, c); }, usePower, get mom(){ return mom; } };
+window.__crib = { get layout(){ return {PORTRAIT, W, H, SZ, IS, NEED_Y, sc: babies[0] && babies[0].sc}; }, sfx: SFX, get crying(){ return babies.filter(b=>activeNeeds(b).length && b.sleepT <= 0).length; }, get state(){ return state; }, get babies(){ return babies; }, give, addBaby, get score(){ return score; }, charge:()=>charge, setCharge(c){ Object.assign(charge, c); }, usePower, get mom(){ return mom; } };
 })();

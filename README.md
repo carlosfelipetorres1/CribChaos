@@ -1,6 +1,6 @@
 # Crib Chaos
 
-A pixel-art nursery game seen from above, made for the iPad browser.
+A pixel-art nursery game seen from above, made for the iPad browser, with a vertical layout for phones.
 
 ![Four babies in Crib Chaos: three crying for milk, warmth or a nap, one asleep](screenshot.jpg)
 
@@ -15,6 +15,7 @@ Play: https://carlosfelipetorres1.github.io/CribChaos/
   - **Lullaby** (12): tap it and every baby naps for 8 s, so nobody cries.
   - **Mom** (25): tap her; she walks in, says "SHHH!", and every baby resets to happy. Needs freeze while she's in the room.
 - **Sounds for everything:** babies whimper when a need starts, then cry louder, higher and faster as their patience runs out (with a warning beep when it gets low). They giggle when you fix one thing and belly-laugh when they're fully happy, and they coo and laugh to themselves now and then. Every item has its own sound (slurp and burp, diaper tape, a warm or cool whoosh, a yawn), and so do sleeping babies (snores, waking up), the door knock before a new baby, and Mom's footsteps, "shh" and "aww".
+- **Phones:** hold the phone upright to get the vertical layout: a taller room, bigger buttons (the items on one shelf, the powers on a second one), and a two-row HUD. Up to 4 babies show at double size, then the cribs shrink a little as the room fills (up to 12 in a 4×3 grid). Turning the device switches layouts at any time, even mid-game.
 - You start with 1 baby. Another arrives about every 30 s (up to 12), and needs come faster the longer you play.
 
 Plain HTML and JS with a 2D canvas: no build step and no libraries. Sounds are synthesized; the best score is saved in localStorage.

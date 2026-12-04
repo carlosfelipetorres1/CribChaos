@@ -55,7 +55,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 
 /* menus */
 .overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(43,34,51,.72)}
-.panel{background:var(--paper);color:var(--ink);width:calc(var(--s)*250px);padding:calc(var(--s)*10px);text-align:center;
+.panel{background:var(--paper);color:var(--ink);width:calc(var(--s)*var(--pw,250)*1px);padding:calc(var(--s)*10px);text-align:center;
   box-shadow:0 0 0 calc(var(--s)*2px) var(--ink),calc(var(--s)*4px) calc(var(--s)*4px) 0 calc(var(--s)*2px) rgba(0,0,0,.35)}
 .panel h1{font-size:calc(var(--s)*16px);margin:0 0 calc(var(--s)*4px);color:#e05a9a;text-shadow:calc(var(--s)*1px) calc(var(--s)*1px) 0 var(--ink);font-weight:400;line-height:1.2}
 .panel h2{font-size:calc(var(--s)*10px);margin:0 0 calc(var(--s)*6px);font-weight:400;line-height:1.3}
@@ -75,6 +75,19 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 #oBaby{width:calc(var(--s)*80px);height:calc(var(--s)*74px);image-rendering:pixelated;background:#a7d8c9;box-shadow:0 0 0 calc(var(--s)*1px) var(--ink);flex:0 0 auto}
 #oWhy{color:#b03a78}
 #over h2{font-size:calc(var(--s)*8px)}
+/* portrait (phones): taller wall with a 2-row HUD, single-column menus */
+body.portrait #hud{height:calc(var(--s)*50px);display:grid;grid-template-columns:auto auto auto 1fr auto auto;
+  grid-template-rows:auto auto;align-content:center;row-gap:calc(var(--s)*4px);column-gap:calc(var(--s)*3px);padding:0 calc(var(--s)*4px)}
+body.portrait #nextWrap{grid-row:2;grid-column:1/4}
+body.portrait .spacer{grid-row:2;grid-column:4/7;justify-content:flex-end}
+body.portrait #bPause{grid-row:1;grid-column:5}
+body.portrait #bMute{grid-row:1;grid-column:6}
+body.portrait .hbtn{width:calc(var(--s)*18px);height:calc(var(--s)*18px)}
+body.portrait .legend,body.portrait .legend.three{grid-template-columns:1fr}
+body.portrait .obody{flex-direction:column}
+body.portrait .obody .stats{width:100%}
+body.portrait #nextBar{width:calc(var(--s)*28px)}
+body.portrait #banner{font-size:calc(var(--s)*4.5px);padding:calc(var(--s)*3px)}
 .best{font-size:calc(var(--s)*5px);margin-top:calc(var(--s)*8px);opacity:.7}
 </style>
 </head>
