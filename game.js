@@ -77,22 +77,43 @@ function voice({f, f2, dur, at=0, vowel, vol=.15, vib=0}){
 const SFX = {
   pick(){ tone({f:880,f2:1320,dur:.05,vol:.08}); },
   drop(){ tone({f:500,f2:300,dur:.06,vol:.08}); },
-  cry(p=1, vol=.12){ voice({f:430*p, f2:560*p, dur:.22, vowel:[[850,5],[1350,7]], vol, vib:8}); voice({f:560*p, f2:380*p, dur:.45, at:.2, vowel:[[800,5],[1250,7]], vol, vib:7}); },
+  // crying gets louder, higher and longer as patience runs out (lvl 0 = just started, 1 = about to give up)
+  cry(p=1, lvl=0, crowd=1){
+    const v = (.07 + .13*lvl) / Math.sqrt(crowd), q = 1 + .3*lvl;
+    voice({f:430*p*q, f2:560*p*q, dur:.22 + .1*lvl, vowel:[[850,5],[1350,7]], vol:v, vib:8 + 6*lvl});
+    voice({f:560*p*q, f2:380*p*q, dur:.45 + .35*lvl, at:.2 + .1*lvl, vowel:[[800,5],[1250,7]], vol:v, vib:7 + 6*lvl});
+    if(lvl > .65){ voice({f:700*p*q, f2:520*p*q, dur:.5, at:.9, vowel:[[900,4],[1500,6]], vol:v*.9, vib:12}); noise({dur:.12,vol:v*.4,freq:900,q:1,at:.85}); }
+  },
+  whimper(p=1){ voice({f:460*p, f2:340*p, dur:.25, vowel:[[600,6],[1000,8]], vol:.07, vib:6}); },
+  warn(){ [0,.18].forEach(a=>tone({f:1175,dur:.08,vol:.07,at:a,type:'square',filter:2500})); },
   giggle(p=1){ [0,.12,.24].forEach((a,i)=>voice({f:(620+i*40)*p, f2:(700+i*40)*p, dur:.08, at:a, vowel:[[600,6],[1900,8]], vol:.1})); },
-  milk(){ for(let i=0;i<4;i++) noise({dur:.07,vol:.12,freq:600,f2:1400,q:4,at:i*.11}); SFX.giggle(1.1); },
-  diaper(){ noise({dur:.25,vol:.15,freq:2500,f2:900,q:1.5}); tone({f:500,f2:1200,dur:.08,vol:.12,at:.25}); SFX.giggle(); },
-  temp(){ [784,1047,1319].forEach((f,i)=>tone({f,dur:.18,vol:.08,at:i*.07,type:'triangle'})); SFX.giggle(.95); },
-  sleep(){ [659,523,392].forEach((f,i)=>tone({f,dur:.35,vol:.1,at:i*.22,type:'triangle'})); },
-  wrong(){ tone({f:140,dur:.18,vol:.12}); tone({f:120,dur:.2,vol:.1,at:.1}); },
+  // a proper baby belly laugh: "ha-ha-ha-ha-haa"
+  laugh(p=1, vol=.13){ [0,.13,.26,.39,.54].forEach((a,i)=>voice({f:(560+(i%2)*60-i*15)*p, f2:(660-i*25)*p, dur:i===4?.22:.09, at:a, vowel:[[800,5],[1400,7]], vol})); },
+  coo(p=1, vol=.06){ voice({f:480*p, f2:700*p, dur:.3, vowel:[[380,6],[900,8]], vol}); voice({f:700*p, f2:560*p, dur:.2, at:.3, vowel:[[380,6],[900,8]], vol}); },
+  hmph(p=1){ voice({f:320*p, f2:220*p, dur:.2, vowel:[[500,6],[1500,8]], vol:.1}); },
+  milk(){ for(let i=0;i<4;i++) noise({dur:.07,vol:.12,freq:600,f2:1400,q:4,at:i*.11}); tone({f:150,f2:90,dur:.16,vol:.13,type:'sawtooth',filter:600,at:.62}); noise({dur:.1,vol:.06,type:'lowpass',freq:500,at:.62}); },
+  diaper(){ noise({dur:.25,vol:.15,freq:2500,f2:900,q:1.5}); tone({f:500,f2:1200,dur:.08,vol:.12,at:.25}); noise({dur:.06,vol:.08,freq:4000,q:2,at:.35}); },
+  warm(){ noise({dur:.45,vol:.12,type:'lowpass',freq:300,f2:1400}); [523,659,784].forEach((f,i)=>tone({f,dur:.2,vol:.06,at:.25+i*.07,type:'triangle'})); },
+  cool(){ noise({dur:.5,vol:.12,type:'highpass',freq:4000,f2:1200}); [1319,1047,784].forEach((f,i)=>tone({f,dur:.18,vol:.05,at:.25+i*.07,type:'triangle'})); },
+  yawn(p=1){ voice({f:520*p, f2:240*p, dur:.7, vowel:[[750,5],[1150,7]], vol:.08}); [659,523,392].forEach((f,i)=>tone({f,dur:.35,vol:.07,at:.5+i*.22,type:'triangle'})); },
+  snore(){ noise({dur:.5,vol:.035,type:'lowpass',freq:350,q:.7}); },
+  wake(p=1){ voice({f:380*p, f2:520*p, dur:.35, vowel:[[650,6],[1100,8]], vol:.06}); },
+  wrong(p=1){ tone({f:140,dur:.18,vol:.12}); tone({f:120,dur:.2,vol:.1,at:.1}); SFX.hmph(p); },
+  hover(){ tone({f:1400,dur:.025,vol:.05,type:'triangle'}); },
+  click(){ tone({f:900,dur:.03,vol:.08,filter:3000}); tone({f:1300,dur:.03,vol:.06,at:.04,filter:3000}); },
+  charge(f=0){ tone({f:600+700*f, dur:.06, vol:.04, type:'triangle', at:.15}); },
+  knock(){ [0,.18].forEach(a=>{ tone({f:110,f2:70,dur:.08,vol:.18,type:'sine',at:a}); noise({dur:.04,vol:.08,type:'lowpass',freq:800,at:a}); }); },
+  aww(){ voice({f:260, f2:200, dur:.6, vowel:[[700,5],[1100,7]], vol:.1}); },
+  suck(){ [0,.18,.36].forEach(a=>noise({dur:.05,vol:.08,freq:1200,q:3,at:.2+a})); },
   baby(){ [523,659,784,1047].forEach((f,i)=>tone({f,dur:.15,vol:.09,at:i*.08,type:'triangle'})); SFX.giggle(1.2); },
   start(){ [392,523,659,784].forEach((f,i)=>tone({f,dur:.12,vol:.09,at:i*.09})); },
   ready(){ [784,988,1175,1568].forEach((f,i)=>tone({f,dur:.12,vol:.08,at:i*.06,type:'triangle'})); },
   nope(){ tone({f:200,dur:.06,vol:.07}); },
-  paci(){ tone({f:300,f2:900,dur:.08,vol:.12}); noise({dur:.04,vol:.1,freq:3000,at:.08}); SFX.giggle(1.15); },
+  paci(){ tone({f:300,f2:900,dur:.08,vol:.12}); noise({dur:.04,vol:.1,freq:3000,at:.08}); },
   lullaby(){ [659,784,659,523,587,523,440,392].forEach((f,i)=>tone({f,dur:.5,vol:.09,at:i*.32,type:'triangle'})); },
   steps(){ for(let i=0;i<6;i++) noise({dur:.04,vol:.1,type:'lowpass',freq:500,at:i*.16}); },
   shh(){ noise({dur:1.1,vol:.22,type:'highpass',freq:3500,q:.5}); [523,659,784].forEach((f,i)=>tone({f,dur:.6,vol:.05,at:.5+i*.12,type:'triangle'})); },
-  over(){ [523,440,349,262].forEach((f,i)=>tone({f,dur:.3,vol:.1,at:i*.22,type:'triangle'})); },
+  over(p=1){ SFX.cry(p, 1, 1); [523,440,349,262].forEach((f,i)=>tone({f,dur:.3,vol:.1,at:1.2+i*.22,type:'triangle'})); },
 };
 function play(n, ...a){ try{ SFX[n] && SFX[n](...a); }catch(e){} }
 
@@ -394,7 +415,7 @@ function newBaby(first){
   const b = {
     name: freshName(), x:0, y:0, tx:0, ty:0, s:1, sc:1, blanket: pick(BLANKETS), hair: pick(HAIRS), skin: pick(SKINS),
     pitch: rand(.85, 1.2), needs:{}, tempKind:'cold', patience:1, sleepT:0, fuss:0, cryCd:rand(.3,1),
-    tearT:0, zT:0, blinkT:rand(2,5), happyT:0, seed:Math.random()*10,
+    tearT:0, zT:0, blinkT:rand(2,5), happyT:0, seed:Math.random()*10, idleT:rand(4,10), warned:false, snoreN:0,
   };
   b.needs.milk   = {on:false, t: first ? 2.5 : rand(4,9)};
   b.needs.diaper = {on:false, t: rand(9,16)};
@@ -430,7 +451,7 @@ function burst(x, y, kind, n, spread=30, s=1){
 
 // ---------- game state ----------
 let state = 'menu';          // menu | play | paused | over
-let elapsed = 0, score = 0, nextBabyT = 0, babyInterval = 30, overT = 0, cryGap = 0;
+let elapsed = 0, score = 0, nextBabyT = 0, babyInterval = 30, overT = 0, cryGap = 0, voiceGap = 0;
 let drag = null, hover = null, seenNeed = {};
 let bannerT = 0;
 let criedBaby = null;
@@ -447,6 +468,7 @@ function chargeUp(){
   for(const P of POWERS){
     if(isReady(P)) continue;
     charge[P.id]++;
+    if(P.id === 'mom' && !isReady(P)) play('charge', charge.mom / P.need);
     if(isReady(P)){ banner(P.ready, 3); play('ready'); burst(P.x, SLOT_Y, 'star', 6, 30); }
   }
 }
@@ -478,7 +500,7 @@ function updateMom(dt){
   if(!mom) return;
   mom.t += dt;
   if(!mom.shushed && mom.t >= MOM_IN){
-    mom.shushed = true; play('shh');
+    mom.shushed = true; play('shh'); setTimeout(()=>{ if(state === 'play') play('aww'); }, 900); setTimeout(()=>{ if(state === 'play') babies.slice(0,4).forEach((b,i)=>setTimeout(()=>play('laugh', b.pitch, .07), i*180)); }, 1500);
     babies.forEach(calm);
     rings.push({r:4, life:1}, {r:-14, life:1.2});
     banner('SHHHHH… EVERYONE IS HAPPY');
@@ -509,7 +531,7 @@ function addBaby(){
 function gameOver(b){
   state = 'over'; overT = 1.8; drag = null; hover = null; mom = null; criedBaby = b || null;
   if(score > best){ best = score; save(); }
-  play('over');
+  play('over', b ? b.pitch : 1);
 }
 function showOver(){
   $('oScore').textContent = score; $('oTime').textContent = fmt(elapsed);
@@ -538,13 +560,15 @@ function give(b, kind){
     n.on = false; n.t = nextTime(kind);
     score += 10; chargeUp();
     if(kind === 'sleep'){ b.sleepT = 7; }
-    if(!activeNeeds(b).length){ b.patience = Math.min(1, b.patience + .15); b.happyT = 1.2; burst(cx, cy, 'heart', 5, 30, b.s); }
-    else burst(cx, cy, 'star', 4, 30, b.s);
-    play(kind);
+    play(kind === 'temp' ? (b.tempKind === 'cold' ? 'warm' : 'cool') : kind === 'sleep' ? 'yawn' : kind, b.pitch);
+    if(!activeNeeds(b).length){
+      b.patience = Math.min(1, b.patience + .15); b.happyT = 1.2; burst(cx, cy, 'heart', 5, 30, b.s);
+      if(kind !== 'sleep') setTimeout(()=>play('laugh', b.pitch), 450);
+    }else{ burst(cx, cy, 'star', 4, 30, b.s); setTimeout(()=>play('giggle', b.pitch), 350); }
   }else{
     b.patience -= .12; b.fuss = .5; b.sleepT = 0;
     burst(cx, cy - 4*b.s, 'x', 1, 0, b.s);
-    play('wrong');
+    play('wrong', b.pitch);
     if(b.patience <= 0) gameOver(b);
   }
 }
@@ -563,16 +587,18 @@ function update(dt){
     elapsed += dt;
     const diff = difficulty();
     if(babies.length < MAX_BABIES){
-      nextBabyT -= dt;
+      const before = nextBabyT; nextBabyT -= dt;
+      if(before > 2 && nextBabyT <= 2) play('knock');   // someone's at the door with a new baby
       if(nextBabyT <= 0){ addBaby(); babyInterval = Math.max(24, babyInterval - 1); nextBabyT = babyInterval; }
     }
     updateMom(dt);
-    let crying = 0;
-    cryGap -= dt;
+    const crying = babies.filter(b=>activeNeeds(b).length && b.sleepT <= 0).length;
+    cryGap -= dt; voiceGap -= dt;
     for(const b of babies){
       if(b.sleepT > 0){
         b.sleepT -= dt;
-        b.zT -= dt; if(b.zT <= 0){ b.zT = 1; parts.push({x:b.x+6*b.s, y:b.y-16*b.s, vx:12*b.s, vy:-14*b.s, g:0, life:1.3, kind:'z', s:b.s}); }
+        b.zT -= dt; if(b.zT <= 0){ b.zT = 1; parts.push({x:b.x+6*b.s, y:b.y-16*b.s, vx:12*b.s, vy:-14*b.s, g:0, life:1.3, kind:'z', s:b.s}); if(++b.snoreN % 2 === 0 && voiceGap <= 0){ play('snore'); voiceGap = .6; } }
+        if(b.sleepT <= 0 && voiceGap <= 0){ play('wake', b.pitch); voiceGap = .4; }
       }else if(!mom){
         for(const kind of NEEDS){
           const n = b.needs[kind];
@@ -580,6 +606,7 @@ function update(dt){
           n.t -= dt * diff;
           if(n.t <= 0){
             n.on = true;
+            if(activeNeeds(b).length === 1 && voiceGap <= 0){ play('whimper', b.pitch); voiceGap = .3; }
             if(kind === 'temp') b.tempKind = Math.random() < .5 ? 'cold' : 'hot';
             if(!seenNeed[kind]){ seenNeed[kind] = true; banner(HINT[kind], 3.2); }
           }
@@ -587,14 +614,25 @@ function update(dt){
       }
       const act = activeNeeds(b).length;
       if(act && b.sleepT <= 0 && !mom){
-        crying++;
         b.patience -= dt / 13 * (1 + .4*(act-1));
         b.tearT -= dt; if(b.tearT <= 0){ b.tearT = .35; const s = Math.random()<.5?-1:1; parts.push({x:b.x+s*5*b.s, y:b.y-11*b.s, vx:s*rand(15,30)*b.s, vy:rand(-30,-15)*b.s, g:120*b.s, life:.5, kind:'tear', s:b.s}); }
         b.cryCd -= dt;
-        if(b.cryCd <= 0 && cryGap <= 0){ play('cry', b.pitch, crying > 3 ? .07 : .11); b.cryCd = rand(1.4, 2.4); cryGap = .35; }
+        // louder and more often as patience runs out, and a bit louder for every extra need
+        const lvl = Math.min(1, (1 - b.patience) * .85 + .1*(act-1));
+        if(b.cryCd <= 0 && cryGap <= 0){ play('cry', b.pitch, lvl, Math.max(1, crying*.6)); b.cryCd = rand(1.4, 2.4) * (1 - .45*lvl); cryGap = .3; }
+        if(b.patience < .3 && !b.warned){ b.warned = true; play('warn'); }
         if(b.patience <= 0){ b.patience = 0; gameOver(b); break; }
       }else{
         b.patience = Math.min(1, b.patience + dt/5);
+        if(b.patience > .5) b.warned = false;
+        // happy babies coo and laugh to themselves now and then
+        if(b.sleepT <= 0 && !mom){
+          b.idleT -= dt;
+          if(b.idleT <= 0){
+            b.idleT = rand(7, 14);
+            if(voiceGap <= 0 && crying < 3){ play(Math.random() < .5 ? 'coo' : 'laugh', b.pitch, .05); voiceGap = 1.2; burst(b.x, b.y - 10*b.s, 'heart', 1, 10, b.s); }
+          }
+        }
       }
     }
     updateHud();
@@ -835,13 +873,15 @@ cv.addEventListener('pointerdown', e=>{
 cv.addEventListener('pointermove', e=>{
   if(!drag || e.pointerId !== drag.id) return;
   const p = toGame(e); drag.x = p.x; drag.y = p.y - drag.lift;
-  hover = cribAt(drag.x, drag.y);
+  const h = cribAt(drag.x, drag.y);
+  if(h && h !== hover) play('hover');
+  hover = h;
 });
 function endDrag(e, cancel){
   if(!drag || e.pointerId !== drag.id) return;
   const b = cancel ? null : cribAt(drag.x, drag.y);
   if(b && state === 'play'){
-    if(drag.kind === 'paci'){ calm(b); charge.paci = 0; play('paci'); }
+    if(drag.kind === 'paci'){ calm(b); charge.paci = 0; play('paci'); play('suck'); setTimeout(()=>play('laugh', b.pitch), 800); }
     else give(b, drag.kind);
   }else play('drop');
   drag = null; hover = null;
@@ -850,14 +890,14 @@ cv.addEventListener('pointerup', e=>endDrag(e, false));
 cv.addEventListener('pointercancel', e=>endDrag(e, true));
 
 // ---------- buttons / menus ----------
-function pause(){ if(state !== 'play') return; state = 'paused'; drag = null; hover = null; $('paused').hidden = false; }
-function resume(){ if(state !== 'paused') return; state = 'play'; $('paused').hidden = true; last = performance.now(); }
+function pause(){ if(state !== 'play') return; play('click'); state = 'paused'; drag = null; hover = null; $('paused').hidden = false; }
+function resume(){ if(state !== 'paused') return; play('click'); state = 'play'; $('paused').hidden = true; last = performance.now(); }
 $('bStart').onclick = startGame;
 $('bAgain').onclick = startGame;
 $('bPause').onclick = pause;
 $('bResume').onclick = resume;
 function setMute(m){ muted = m; $('bMute').textContent = m ? '×' : '♪'; if(master) master.gain.value = m ? 0 : .8; save(); }
-$('bMute').onclick = ()=>setMute(!muted);
+$('bMute').onclick = ()=>{ if(!muted) play('click'); setMute(!muted); if(!muted) play('click'); };
 setMute(muted);
 document.addEventListener('visibilitychange', ()=>{ if(document.hidden) pause(); });
 addEventListener('keydown', e=>{
@@ -880,5 +920,5 @@ function frame(now){
 requestAnimationFrame(frame);
 
 // test hook for automated checks
-window.__crib = { get state(){ return state; }, get babies(){ return babies; }, give, addBaby, get score(){ return score; }, charge:()=>charge, setCharge(c){ Object.assign(charge, c); }, usePower, get mom(){ return mom; } };
+window.__crib = { sfx: SFX, get crying(){ return babies.filter(b=>activeNeeds(b).length && b.sleepT <= 0).length; }, get state(){ return state; }, get babies(){ return babies; }, give, addBaby, get score(){ return score; }, charge:()=>charge, setCharge(c){ Object.assign(charge, c); }, usePower, get mom(){ return mom; } };
 })();

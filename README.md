@@ -14,6 +14,7 @@ Play: https://carlosfelipetorres1.github.io/CribChaos/
   - **Pacifier** (6 fixes): drag it onto a baby to calm it completely.
   - **Lullaby** (12): tap it and every baby naps for 8 s, so nobody cries.
   - **Mom** (25): tap her; she walks in, says "SHHH!", and every baby resets to happy. Needs freeze while she's in the room.
+- **Sounds for everything:** babies whimper when a need starts, then cry louder, higher and faster as their patience runs out (with a warning beep when it gets low). They giggle when you fix one thing and belly-laugh when they're fully happy, and they coo and laugh to themselves now and then. Every item has its own sound (slurp and burp, diaper tape, a warm or cool whoosh, a yawn), and so do sleeping babies (snores, waking up), the door knock before a new baby, and Mom's footsteps, "shh" and "aww".
 - You start with 1 baby. Another arrives about every 30 s (up to 12), and needs come faster the longer you play.
 
 Plain HTML and JS with a 2D canvas: no build step and no libraries. Sounds are synthesized; the best score is saved in localStorage.
