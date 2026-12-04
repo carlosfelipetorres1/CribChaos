@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Crib Chaos">
+<title>Crib Chaos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
+<style>
+/* A pixel-art nursery seen from above. The canvas is drawn at 384x288 and scaled up with crisp pixels;
+   the HUD and menus are HTML laid over it, sized from the same scale (--s) so they line up. */
+:root{
+  --ink:#2b2233; --paper:#fff6e8; --pink:#ff9ec7; --blue:#5aa0ff; --yellow:#ffd23f; --red:#ff4d4d; --green:#5fd068;
+  --f:'Press Start 2P',ui-monospace,Menlo,monospace;
+  --s:2;
+}
+[hidden]{display:none!important}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden}
+body{position:fixed;inset:0;background:#3b2f45;color:var(--paper);font-family:var(--f);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;
+  display:grid;place-items:center;
+  background-image:radial-gradient(#4a3c56 1px,transparent 1px);background-size:12px 12px}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+#wrap{position:relative}
+#game{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none;
+  box-shadow:0 0 0 calc(var(--s)*2px) var(--ink),0 calc(var(--s)*6px) 0 calc(var(--s)*2px) rgba(0,0,0,.35)}
+
+/* HUD over the wall strip */
+#hud{position:absolute;left:0;right:0;top:0;height:calc(var(--s)*34px);display:flex;align-items:center;gap:calc(var(--s)*4px);
+  padding:0 calc(var(--s)*6px);pointer-events:none;font-size:calc(var(--s)*6px)}
+.chip{background:var(--ink);color:var(--paper);padding:calc(var(--s)*3px) calc(var(--s)*4px);
+  box-shadow:0 0 0 calc(var(--s)*1px) #000;display:flex;align-items:center;gap:calc(var(--s)*3px);white-space:nowrap}
+.chip b{color:var(--yellow);font-weight:400}
+#nextWrap{flex:0 0 auto}
+#nextBar{width:calc(var(--s)*34px);height:calc(var(--s)*4px);background:#4a3c56;position:relative}
+#nextBar i{position:absolute;left:0;top:0;bottom:0;background:var(--pink);width:0}
+.spacer{flex:1}
+.hbtn{pointer-events:auto;width:calc(var(--s)*20px);height:calc(var(--s)*20px);background:var(--ink);
+  box-shadow:0 0 0 calc(var(--s)*1px) #000,inset 0 calc(var(--s)*-2px) 0 #000;font-size:calc(var(--s)*9px);display:grid;place-items:center}
+.hbtn:active{transform:translateY(calc(var(--s)*1px))}
+
+/* banner for hints and new babies: lives in the HUD on the wall, so it never covers a crib or bubble */
+.spacer{display:flex;justify-content:center;min-width:0}
+#banner{background:var(--paper);color:var(--ink);max-width:100%;overflow:hidden;text-overflow:ellipsis;
+  font-size:calc(var(--s)*5px);padding:calc(var(--s)*3px) calc(var(--s)*4px);box-shadow:0 0 0 calc(var(--s)*1px) var(--ink),0 calc(var(--s)*2px) 0 calc(var(--s)*1px) rgba(0,0,0,.3);
+  white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .2s}
+#banner.on{opacity:1;animation:bob .5s steps(2) 2}
+@keyframes bob{50%{transform:translateY(calc(var(--s)*-1px))}}
+
+/* menus */
+.overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(43,34,51,.72)}
+.panel{background:var(--paper);color:var(--ink);width:calc(var(--s)*250px);padding:calc(var(--s)*10px);text-align:center;
+  box-shadow:0 0 0 calc(var(--s)*2px) var(--ink),calc(var(--s)*4px) calc(var(--s)*4px) 0 calc(var(--s)*2px) rgba(0,0,0,.35)}
+.panel h1{font-size:calc(var(--s)*16px);margin:0 0 calc(var(--s)*4px);color:#e05a9a;text-shadow:calc(var(--s)*1px) calc(var(--s)*1px) 0 var(--ink);font-weight:400;line-height:1.2}
+.panel h2{font-size:calc(var(--s)*10px);margin:0 0 calc(var(--s)*6px);font-weight:400;line-height:1.3}
+.panel p{font-size:calc(var(--s)*5.5px);line-height:1.8;margin:0 0 calc(var(--s)*6px)}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--s)*3px) calc(var(--s)*6px);margin:0 0 calc(var(--s)*8px);text-align:left;font-size:calc(var(--s)*5px);line-height:1.6}
+.legend div{display:flex;align-items:center;gap:calc(var(--s)*3px)}
+.legend.three{grid-template-columns:1fr 1fr 1fr}
+.legend canvas{width:calc(var(--s)*16px);height:calc(var(--s)*16px);image-rendering:pixelated;flex:0 0 auto}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--s)*3px);margin:0 0 calc(var(--s)*8px);font-size:calc(var(--s)*6px)}
+.stats div{background:#f1dfc6;padding:calc(var(--s)*4px)}
+.stats b{display:block;color:#e05a9a;font-weight:400;font-size:calc(var(--s)*9px);margin-top:calc(var(--s)*2px)}
+.btn{font-size:calc(var(--s)*8px);background:var(--yellow);color:var(--ink);padding:calc(var(--s)*5px) calc(var(--s)*10px);
+  box-shadow:0 0 0 calc(var(--s)*1px) var(--ink),0 calc(var(--s)*3px) 0 calc(var(--s)*1px) var(--ink)}
+.btn:active{transform:translateY(calc(var(--s)*2px));box-shadow:0 0 0 calc(var(--s)*1px) var(--ink),0 calc(var(--s)*1px) 0 calc(var(--s)*1px) var(--ink)}
+.obody{display:flex;gap:calc(var(--s)*8px);align-items:center;margin:0 0 calc(var(--s)*6px)}
+.obody .stats{flex:1;margin:0}
+#oBaby{width:calc(var(--s)*80px);height:calc(var(--s)*74px);image-rendering:pixelated;background:#a7d8c9;box-shadow:0 0 0 calc(var(--s)*1px) var(--ink);flex:0 0 auto}
+#oWhy{color:#b03a78}
+#over h2{font-size:calc(var(--s)*8px)}
+.best{font-size:calc(var(--s)*5px);margin-top:calc(var(--s)*8px);opacity:.7}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="384" height="288"></canvas>
+
+  <div id="hud" hidden>
+    <div class="chip">⏱ <b id="hTime">0:00</b></div>
+    <div class="chip">★ <b id="hScore">0</b></div>
+    <div class="chip">👶 <b id="hBabies">1</b></div>
+    <div class="chip" id="nextWrap">NEXT <span id="nextBar"><i id="nextFill"></i></span></div>
+    <div class="spacer"><div id="banner"></div></div>
+    <button class="hbtn" id="bPause" aria-label="Pause">II</button>
+    <button class="hbtn" id="bMute" aria-label="Sound">♪</button>
+  </div>
+
+  <div class="overlay" id="menu">
+    <div class="panel">
+      <h1>CRIB CHAOS</h1>
+      <p>Keep every baby happy!<br>Drag the right thing onto a crying baby.</p>
+      <div class="legend">
+        <div><canvas data-icon="milk" width="12" height="12"></canvas>Hungry → bottle</div>
+        <div><canvas data-icon="diaper" width="12" height="12"></canvas>Wet → diaper</div>
+        <div><canvas data-icon="temp" width="12" height="12"></canvas>Too hot / cold → thermometer</div>
+        <div><canvas data-icon="sleep" width="12" height="12"></canvas>Sleepy → nap time</div>
+      </div>
+      <p>Every baby you calm charges your powers:</p>
+      <div class="legend three">
+        <div><canvas data-icon="paci" width="12" height="12"></canvas>Pacifier: calms one baby</div>
+        <div><canvas data-icon="lull" width="12" height="12"></canvas>Lullaby: all nap</div>
+        <div><canvas data-icon="mom" width="12" height="12"></canvas>Mom: SHHH! all happy</div>
+      </div>
+      <p>A new baby shows up every so often.<br>If one cries too long, it's game over.</p>
+      <button class="btn" id="bStart">START</button>
+      <div class="best" id="mBest"></div>
+    </div>
+  </div>
+
+  <div class="overlay" id="paused" hidden>
+    <div class="panel">
+      <h2>PAUSED</h2>
+      <p>The babies are waiting…</p>
+      <button class="btn" id="bResume">RESUME</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="over" hidden>
+    <div class="panel">
+      <h2 id="oTitle">TOO MUCH CRYING!</h2>
+      <div class="obody">
+      <canvas id="oBaby" width="80" height="74"></canvas>
+      <div class="stats">
+        <div>SCORE<b id="oScore">0</b></div>
+        <div>TIME<b id="oTime">0:00</b></div>
+        <div>BABIES<b id="oBabies">1</b></div>
+        <div>BEST<b id="oBest">0</b></div>
+      </div>
+      </div>
+      <p id="oWhy"></p>
+      <button class="btn" id="bAgain">PLAY AGAIN</button>
+    </div>
+  </div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
