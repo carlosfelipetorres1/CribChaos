@@ -42,17 +42,23 @@ function applyLayout(portrait, nW, nH){
   if(babies.length) layout(true);
 }
 function resize(){
-  const portrait = innerHeight > innerWidth * 1.15;
+  // Use the visible area (phone browsers hide part of the layout viewport under their toolbars),
+  // and keep a margin at the bottom so nothing sits under the browser's bottom bar or home indicator.
+  const vv = window.visualViewport;
+  const iw = vv ? vv.width : innerWidth;
+  const portrait = (vv ? vv.height : innerHeight) > iw * 1.15;
+  const ih = (vv ? vv.height : innerHeight) - (portrait ? 24 : 0);
   const nW = portrait ? 216 : 384;
-  const nH = portrait ? clamp(Math.round(216 * (innerHeight - 16) / (innerWidth - 16)), 360, 480) : 288;
+  const nH = portrait ? clamp(Math.round(216 * (ih - 16) / (iw - 16)), 360, 480) : 288;
   if(!laidOut || portrait !== PORTRAIT || nW !== W || nH !== H) applyLayout(portrait, nW, nH);
   const dpr = window.devicePixelRatio || 1;
-  let s = Math.min((innerWidth - 16) / W, (innerHeight - 16) / H);
+  let s = Math.min((iw - 16) / W, (ih - 16) / H);
   s = Math.max(0.5, Math.floor(s * dpr * 2) / (dpr * 2));   // snap so device pixels stay even
   wrap.style.width = W*s + 'px'; wrap.style.height = H*s + 'px';
   document.documentElement.style.setProperty('--s', s);
 }
 addEventListener('resize', resize);
+if(window.visualViewport) visualViewport.addEventListener('resize', resize);
 
 // ---------- saved state ----------
 const KEY = 'crib-chaos-v1';

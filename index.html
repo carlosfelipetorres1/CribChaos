@@ -22,7 +22,7 @@
 [hidden]{display:none!important}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overflow:hidden}
-body{position:fixed;inset:0;background:#3b2f45;color:var(--paper);font-family:var(--f);
+body{position:fixed;inset:0;padding-bottom:env(safe-area-inset-bottom);background:#3b2f45;color:var(--paper);font-family:var(--f);
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;
   display:grid;place-items:center;
   background-image:radial-gradient(#4a3c56 1px,transparent 1px);background-size:12px 12px}
@@ -54,7 +54,9 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 @keyframes bob{50%{transform:translateY(calc(var(--s)*-1px))}}
 
 /* menus */
-.overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(43,34,51,.72)}
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;touch-action:pan-y;padding:calc(var(--s)*6px) 0 calc(var(--s)*14px);background:rgba(43,34,51,.72)}
+.overlay .panel{margin:auto;flex:0 0 auto}   /* centred when it fits; scrolls (with room under the button) when it doesn't */
 .panel{background:var(--paper);color:var(--ink);width:calc(var(--s)*var(--pw,250)*1px);padding:calc(var(--s)*10px);text-align:center;
   box-shadow:0 0 0 calc(var(--s)*2px) var(--ink),calc(var(--s)*4px) calc(var(--s)*4px) 0 calc(var(--s)*2px) rgba(0,0,0,.35)}
 .panel h1{font-size:calc(var(--s)*16px);margin:0 0 calc(var(--s)*4px);color:#e05a9a;text-shadow:calc(var(--s)*1px) calc(var(--s)*1px) 0 var(--ink);font-weight:400;line-height:1.2}
@@ -87,6 +89,13 @@ body.portrait .legend,body.portrait .legend.three{grid-template-columns:1fr}
 body.portrait .obody{flex-direction:column}
 body.portrait .obody .stats{width:100%}
 body.portrait #nextBar{width:calc(var(--s)*28px)}
+body.portrait{padding-bottom:calc(24px + env(safe-area-inset-bottom))}   /* matches the 24px resize() keeps free */
+body.portrait .panel{padding:calc(var(--s)*8px)}
+body.portrait .panel h1{font-size:calc(var(--s)*14px)}
+body.portrait .panel p{margin-bottom:calc(var(--s)*4px)}
+body.portrait .legend{gap:calc(var(--s)*2px);margin-bottom:calc(var(--s)*5px)}
+body.portrait .legend canvas{width:calc(var(--s)*13px);height:calc(var(--s)*13px)}
+body.portrait .best{margin-top:calc(var(--s)*5px)}
 body.portrait #banner{font-size:calc(var(--s)*4.5px);padding:calc(var(--s)*3px)}
 .best{font-size:calc(var(--s)*5px);margin-top:calc(var(--s)*8px);opacity:.7}
 </style>
